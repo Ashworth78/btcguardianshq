@@ -3,7 +3,7 @@
    - Passphrase key derivation: Argon2id for new vaults, scrypt for legacy vaults (`--legacy`)
    - AES-256-GCM encryption
    - 3-of-5 Shamir's Secret Sharing
-   - Miniscript inheritance policy: printed example only, testnet/signet only
+   - Miniscript heir path and PSBT signing (Signet/testnet only): `vault.js` signs the owner or heir spend of a P2WSH miniscript wallet from shares. `create` also prints a placeholder policy. Not for mainnet.
    - Runs offline in Tails OS with networking disabled
 
 2. **Bitcoin Node**

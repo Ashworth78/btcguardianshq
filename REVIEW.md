@@ -10,13 +10,17 @@ This is not a paid audit, and there is no bounty or reward.
   (m=65536 KiB, t=3, p=1, random salt per vault), then written to share-1.json .. share-5.json.
 - `reconstruct`: decrypts 3 or more shares and recombines the mnemonic.
 - `--legacy`: reads the old v1 `iv:tag:hex` shares (scrypt with a fixed salt), so old vaults stay readable.
+- `sign`: inspect or sign a PSBT, Signet/testnet only.
+- `address` and `descriptor`: show test addresses and descriptors.
+- `xpub`: BIP48 key for the multisig test.
+- `countdown.js`: watch-only timelock countdown.
 - The passphrase is asked for with a hidden prompt (12 characters minimum) and is never taken from the command line.
-- The Miniscript policy it prints is only an example. On-chain inheritance is not built yet (testnet or signet only).
+- `create` prints a placeholder miniscript example only. Separately, a Signet-only miniscript heir path and PSBT signing exist (see the README). Neither has had outside review, and `vault.js` refuses mainnet.
 
 ## Threat model (short)
 - It runs offline on Tails with networking disabled.
 - An attacker holding fewer than 3 shares, or shares without the passphrase, should learn nothing.
-- Out of scope: a compromised machine, coercion, heirs colluding, and on-chain enforcement.
+- Out of scope: a compromised machine, coercion, heirs colluding. In scope on Signet only: PSBT signing and the miniscript and multisig descriptors.
 
 ## Where to look first
 1. KDF parameters and salt handling, and how the GCM IV/nonce is generated and reused.
@@ -25,6 +29,7 @@ This is not a paid audit, and there is no bounty or reward.
 4. The legacy scrypt path: is keeping it readable a risk?
 5. Error handling: does it leak anything, and do wrong-passphrase or tampered-share cases fail clearly?
 6. Dependency pinning (argon2 0.44.0, bip39, secrets.js-grempe).
+7. `vault/psbt-sign.js`: what `sign` shows versus what it checks (it does not yet check that change outputs belong to the wallet), the key paths it derives (m/84'/1'/0', m/48'/1'/0'/2'), how it finds the key for a P2WSH input, and the mainnet refusal.
 
 ## How to test (fake data only)
 ```
