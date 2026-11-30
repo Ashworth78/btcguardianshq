@@ -95,11 +95,13 @@ For non-technical heirs, see [docs/heir-runbook.md](docs/heir-runbook.md). Store
 - Timelocked heir recovery on Signet: a vault.js seed as the Liana heir key, spent alone after the timelock ([test results](docs/miniscript-signet-test.md))
 - Miniscript heir path in vault.js on Signet: the owner can spend at once, or the heir after `older(6)`. 6 blocks is test-only. ([write-up](docs/miniscript-heir-path.md))
 - Own archival Bitcoin Core node ([proofs](docs/Node-proofs.md))
-- Private, LAN-only Mempool explorer
+- PSBT inspect and signing from shares, on Signet and testnet only (`vault.js sign`)
+- A 2-of-3 multisig spend on Signet, signed offline by two test signers ([write-up](docs/multisig-signet-test.md)). Test keys only; not combined with the heir path.
+- Private, LAN-only Mempool explorer (blocks and transactions work; full address history needs an indexer such as Fulcrum, which is not set up yet). It is never exposed to the internet.
 
 **Not yet**
 
-- Multisig
+- Multisig combined with the heir path, and multisig across separate hardware devices
 - Miniscript inheritance on mainnet (`vault.js` refuses mainnet until an outside review)
 - Hardware-wallet signing of the miniscript path
 - Long `after()` locks (for example a 20-year delay)
@@ -170,6 +172,7 @@ Please test with fake data only. Do not paste seeds, shares, passphrases, or RPC
 | [docs/Node-proofs.md](docs/Node-proofs.md) | Read-only proofs from the archival Bitcoin Core node |
 | [docs/opsec.md](docs/opsec.md) | Operational security rules |
 | [docs/vault-recovery.md](docs/vault-recovery.md) · [docs/funding-your-vault.md](docs/funding-your-vault.md) · [docs/architecture.md](docs/architecture.md) | Recovery overview, how coins relate to the seed, and a high-level layout |
+| [docs/multisig-signet-test.md](docs/multisig-signet-test.md) | 2-of-3 multisig Signet test |
 | [REVIEW.md](REVIEW.md) · [SECURITY.md](SECURITY.md) | Review scope, threat model, and how to report a vulnerability |
 
 ## Credits
