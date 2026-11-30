@@ -26,6 +26,10 @@ const secrets = require('secrets.js-grempe');
 const FORMAT_VERSION = 2;
 const MIN_PASS_LEN = 12;
 const KDF_DEFAULT = { name: 'argon2id', m: 65536, t: 3, p: 1, len: 32 };
+// Accepted ranges for the KDF settings stored in a share. Settings outside
+// these are refused before any key is derived (a tampered share must not be
+// able to make vault.js hang or run out of memory).
+const KDF_LIMITS = { m: [8192, 1048576], t: [1, 10], p: [1, 16] };
 const LEGACY_SALT = 'btcguardianshq-salt-v1';
 const TEST_ENV = 'VAULT_TEST_PASSPHRASE';
 const WORDS_TO_BITS = { 12: 128, 24: 256 };
@@ -187,12 +191,22 @@ async function getPassphrase(confirm) {
 
 function requireArgon2() {
   if (!argon2) {
-    die('The argon2 module could not be loaded. Run "npm install" first.');
+    die('The argon2 module could not be loaded. Run "npm install" first. No fallback KDF is used.');
   }
 }
 
-async function deriveKey(passphrase, salt, kdf) {
+function checkKdf(kdf) {
   if (!kdf || kdf.name !== 'argon2id') die('Unsupported KDF');
+  for (const [field, [lo, hi]] of Object.entries(KDF_LIMITS)) {
+    const v = kdf[field];
+    if (!Number.isInteger(v) || v < lo || v > hi) die(`Bad KDF parameter: ${field}`);
+  }
+  if (!Number.isInteger(kdf.len) || kdf.len <= 0) die('Bad KDF parameter: len');
+  if (kdf.len !== 32) die('KDF length must be 32');
+}
+
+async function deriveKey(passphrase, salt, kdf) {
+  checkKdf(kdf);
   requireArgon2();
   return argon2.hash(passphrase, {
     type: argon2.argon2id,
@@ -391,6 +405,8 @@ function readLegacyInput(x) {
 async function reconstructLegacy(opts) {
   if (opts.files.length === 0) die('Give the legacy shares');
   const items = opts.files.map(readLegacyInput);
+  const seenLegacy = new Set(items.map((it) => it.iv.toString('hex') + it.tag.toString('hex') + it.data.toString('hex')));
+  if (seenLegacy.size !== items.length) die('Duplicate legacy shares');
   console.error('LEGACY MODE: old v1 shares');
   const passphrase = await getPassphrase(false);
   const key = crypto.scryptSync(passphrase, LEGACY_SALT, 32);
@@ -400,7 +416,7 @@ async function reconstructLegacy(opts) {
       d.setAuthTag(it.tag);
       return Buffer.concat([d.update(it.data), d.final()]).toString('utf8');
     } catch (e) {
-      die('Legacy decryption failed');
+      die('Legacy share decryption failed');
     }
   });
   key.fill(0);
@@ -483,7 +499,7 @@ async function main() {
   }
 
   if (opts.cmd === 'create') {
-    if (opts.files.length) die('create does not take file arguments');
+    if (opts.files.length) die('create does not take extra arguments');
     if (opts.legacy) die('--legacy only works with reconstruct');
     await create(opts);
   } else if (opts.cmd === 'reconstruct') {
