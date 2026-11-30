@@ -113,7 +113,7 @@ async function decryptOutsideCLI(values) {
     return values.map(value => {
       const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(value.iv, 'base64'));
       // Independent wire-format oracle; property order is part of v2 AAD.
-      const aad = `{"v":2,"index":${value.index},"threshold":3,"total":5}`;
+      const aad = `{"v":2,"index":${value.index},"threshold":3,"total":5,"scheme":"3/5"}`;
       d.setAAD(Buffer.from(aad));
       d.setAuthTag(Buffer.from(value.tag, 'base64'));
       return Buffer.concat([d.update(Buffer.from(value.data, 'base64')), d.final()]).toString('utf8');
@@ -177,7 +177,7 @@ test('offline vault CLI regression suite', { concurrency: false }, async t => {
     assert.deepEqual(fs.readdirSync(dir).sort(), NAMES);
     created = readV2(dir);
     for (const [i, value] of created.entries()) {
-      assert.deepEqual(Object.keys(value).sort(), ['data', 'index', 'iv', 'kdf', 'salt', 'tag', 'threshold', 'total', 'v']);
+      assert.deepEqual(Object.keys(value).sort(), ['data', 'index', 'iv', 'kdf', 'salt', 'scheme', 'tag', 'threshold', 'total', 'v']);
       assert.deepEqual([value.v, value.index, value.threshold, value.total], [2, i + 1, 3, 5]);
       assert.deepEqual(value.kdf, KDF);
       for (const [field, bytes] of [['salt', 16], ['iv', 12], ['tag', 16]]) {
