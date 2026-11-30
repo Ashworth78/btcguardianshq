@@ -527,3 +527,24 @@ test('xpub needs share files', () => {
   assert.notEqual(r.status, 0);
   assert.match(r.stdout + r.stderr, /xpub needs share files/);
 });
+
+test('help lists the xpub command', t => {
+  const dir = scratch(t);
+  const result = cli(['--help'], { cwd: dir, password: null });
+  ok(result);
+  assert.match(result.stdout, /vault\.js xpub/);
+});
+
+test('two different vaults give two different xpubs (regression for #19)', t => {
+  const keys = [];
+  for (let n = 0; n < 2; n++) {
+    const dir = scratch(t);
+    ok(cli(['create', '--out', dir], { cwd: dir }));
+    const result = cli(['xpub', '--network', 'signet', ...NAMES.slice(0, 3).map(f => path.join(dir, f))], { cwd: dir });
+    ok(result);
+    const m = result.stdout.match(/\[[0-9a-f]{8}\/48h\/1h\/0h\/2h\](tpub[1-9A-HJ-NP-Za-km-z]+)/);
+    assert.ok(m, 'expected a [fingerprint/48h/1h/0h/2h]tpub line');
+    keys.push(m[0]);
+  }
+  assert.notEqual(keys[0], keys[1]);
+});

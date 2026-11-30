@@ -61,7 +61,8 @@ Usage:
   node vault.js sign     --psbt FILE [--network signet|testnet]
   node vault.js sign     --psbt FILE [--network signet|testnet] FILE FILE [...]
   node vault.js address  FILE FILE [...]
-  node vault.js descriptor [--network signet|testnet] FILE FILE [...]
+  node vault.js descriptor [--network signet|testnet] FILE FILE [...]
+  node vault.js xpub     [--network signet|testnet] FILE FILE [...]
   node vault.js --help
 
 Schemes:
