@@ -50,7 +50,8 @@ You should get an acknowledgement when the mailbox is checked. Fix timing depend
 
 - vault.js asks for the passphrase at runtime with a hidden prompt.
 - New vaults use Argon2id (argon2 0.44.0). Older scrypt vaults stay readable with `--legacy`. The code is an unaudited prototype.
-- 
+- No outside review yet. `vault.js` refuses mainnet until there is one.
+- `vault.js sign` shows outputs and fee but does not yet check that change belongs to your own wallet.
 ## Operator note
 
 If you are running the stack:
