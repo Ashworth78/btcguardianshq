@@ -10,7 +10,9 @@ Bitcoin has no "forgot password" button. If the one person who holds the keys di
 
 Free, open-source tools to help your family inherit your bitcoin. No custodian, no KYC, no token. Nothing to trust, because you can check everything yourself.
 
-Website: [btcguardianshq.info](https://btcguardianshq.info)
+[![tests](https://github.com/Ashworth78/btcguardianshq/actions/workflows/test.yml/badge.svg)](https://github.com/Ashworth78/btcguardianshq/actions/workflows/test.yml)
+
+Website: [btcguardianshq.info](https://btcguardianshq.info) · Latest pre-release: [v0.3.0](https://github.com/Ashworth78/btcguardianshq/releases/tag/v0.3.0)
 
 We don't ask for trust. We ask you to verify.
 
@@ -25,9 +27,12 @@ The core tool is the offline shares. A miniscript heir path has also been proven
 
 Use throwaway data only on a normal computer. Run real vault operations only in a clean Tails session with networking disabled. Never commit share files; the repo already ignores `share-*.json`.
 
+Requires Node.js >= 20.
+
 ```bash
 cd vault
 npm ci
+npm test
 node vault.js --help
 ```
 
@@ -97,6 +102,7 @@ For non-technical heirs, see [docs/heir-runbook.md](docs/heir-runbook.md). Store
 - Own archival Bitcoin Core node ([proofs](docs/Node-proofs.md))
 - PSBT inspect and signing from shares, on Signet and testnet only (`vault.js sign`)
 - A 2-of-3 multisig spend on Signet, signed offline by two test signers ([write-up](docs/multisig-signet-test.md)). Test keys only; not combined with the heir path.
+- Automated test suite (99/99 passing) running in CI on Node 20, 22 and 24, including KDF parameter bounds checks and xpub/descriptor regression tests ([v0.3.0](https://github.com/Ashworth78/btcguardianshq/releases/tag/v0.3.0))
 - Private, LAN-only Mempool explorer (blocks and transactions work; full address history needs an indexer such as Fulcrum, which is not set up yet). It is never exposed to the internet.
 
 **Not yet**
