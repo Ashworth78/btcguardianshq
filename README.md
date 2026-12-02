@@ -179,6 +179,7 @@ Please test with fake data only. Do not paste seeds, shares, passphrases, or RPC
 | [docs/opsec.md](docs/opsec.md) | Operational security rules |
 | [docs/vault-recovery.md](docs/vault-recovery.md) · [docs/funding-your-vault.md](docs/funding-your-vault.md) · [docs/architecture.md](docs/architecture.md) | Recovery overview, how coins relate to the seed, and a high-level layout |
 | [docs/multisig-signet-test.md](docs/multisig-signet-test.md) | 2-of-3 multisig Signet test |
+| [docs/inheritance-model.md](docs/inheritance-model.md) | How the inheritance model works, timelock limits, and prior art |
 | [REVIEW.md](REVIEW.md) · [SECURITY.md](SECURITY.md) | Review scope, threat model, and how to report a vulnerability |
 
 ## Credits
