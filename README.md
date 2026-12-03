@@ -102,7 +102,8 @@ For non-technical heirs, see [docs/heir-runbook.md](docs/heir-runbook.md). Store
 - Own archival Bitcoin Core node ([proofs](docs/Node-proofs.md))
 - PSBT inspect and signing from shares, on Signet and testnet only (`vault.js sign`)
 - A 2-of-3 multisig spend on Signet, signed offline by two test signers ([write-up](docs/multisig-signet-test.md)). Test keys only; not combined with the heir path.
-- Automated test suite (99/99 passing) running in CI on Node 20, 22 and 24, including KDF parameter bounds checks and xpub/descriptor regression tests ([v0.3.0](https://github.com/Ashworth78/btcguardianshq/releases/tag/v0.3.0))
+- Automated test suite (107/107 passing) running in CI on Node 20, 22 and 24 plus CodeQL, with 0 `npm audit` vulnerabilities, KDF parameter bounds checks, and offline PSBT guard tests ([v0.3.0](https://github.com/Ashworth78/btcguardianshq/releases/tag/v0.3.0))
+- Verify Pack #001 (3 Dec 2026, Signet-only): 2-of-3 P2WSH spend funded (`93f7b449b2ffb850c2b482c372354569e3df90f0d21bf562f2ca15c3781b653b`), unsigned PSBT built on a self-hosted Signet Bitcoin Core node, signed fully offline on Tails with Trezor One (Bitcoin-only firmware `v1.14.3`) + Sparrow `v2.5.7`, and broadcast (`e20f53dd3452bf89a5e5cf7ac984752e8179aacb385dec05dbfa8a2fbbbb87ca`, 292 sats fee, 2 sat/vB) — clean Trezor clear-signing pass plus 3 reproducible Sparrow UX findings
 - Private, LAN-only Mempool explorer (blocks and transactions work; full address history needs an indexer such as Fulcrum, which is not set up yet). It is never exposed to the internet.
 
 **Not yet**
@@ -199,12 +200,21 @@ BTCGuardiansHQ stands on the work of others. Thank you.
 
 - [Liana](https://wizardsardine.com/liana/) by Wizardsardine, who pioneered decaying-timelock miniscript wallets. Early Signet tests used a vault.js seed as the Liana heir key. The later vault.js miniscript path follows the same idea.
 - [Sparrow Wallet](https://sparrowwallet.com/), used to read and check heir keys and fingerprints.
+- [Trezor](https://trezor.io/) (SatoshiLabs), used with official Bitcoin-only firmware (`v1.14.3`) for offline Signet clear-signing and 2-of-3 address verification on Tails.
 - [Bitcoin Core](https://bitcoincore.org/), which runs the archival node and builds or finalises PSBTs.
 - [Tails](https://tails.net/), the offline system where vault.js runs.
 - [mempool.space](https://mempool.space/), whose open-source explorer sits behind the private LAN explorer, and how node block hashes are checked.
 - [Contributors](https://github.com/Ashworth78/btcguardianshq/graphs/contributors).
 
 These projects are credited for the tools we use. They do not endorse BTCGuardiansHQ.
+
+## Independent Offline Signet Testing (Verify Packs)
+
+Alongside building `vault.js`, I offer independent, reproducible Signet-only verification passes on offline Tails for hardware wallets, coordinators, and custody flows (functional testing and UX findings, not a formal security audit).
+
+- **Sample report (Verify Pack #001, Signet only):** [Offline Tails 2-of-3 Signet PSBT Verification](https://cursor.com/canvas/store-c59c2340-d4a0-4055-ad12-4575cb19146a/6be0f17e-ee63-4970-bd01-abdbd03439ef)
+- **Contact & OpSec rule:** Private email `btcguardianshq@proton.me` is my sole first point of contact before any phone conversations ever take place, under my personal OpSec ruleset.
+- **Use of funds & 5% pledge:** Revenue goes toward running costs, needed hardware/software upgrades, and backup systems on my build machines, with **5% of all Verify Pack revenue pledged** to cypherpunk / open-source Bitcoin and privacy charities and to [UCLH Charity](https://uclhcharity.org.uk/) (University College London Hospitals, London).
 
 ## Sponsor
 
