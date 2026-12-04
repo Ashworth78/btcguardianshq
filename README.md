@@ -1,8 +1,8 @@
 # BTCGuardiansHQ
 
-**Your bitcoin shouldn't die with you.**
+**Make sure your bitcoin reaches the people you love.**
 
-Bitcoin has no "forgot password" button. If the one person who holds the keys dies and nobody can reach them, the coins are gone for good.
+Bitcoin has no "forgot password" button. If the one person who holds the keys is ever unavailable, your family may have no way in. A little planning now means they can recover your bitcoin calmly, step by step.
 
 > **Unaudited prototype. Not for real funds.**
 >
@@ -212,8 +212,8 @@ These projects are credited for the tools we use. They do not endorse BTCGuardia
 
 Alongside building `vault.js`, I offer independent, reproducible Signet-only verification passes on offline Tails for hardware wallets, coordinators, and custody flows (functional testing and UX findings, not a formal security audit).
 
-- **Sample report (Verify Pack #001, Signet only):** [Offline Tails 2-of-3 Signet PSBT Verification](https://cursor.com/canvas/store-c59c2340-d4a0-4055-ad12-4575cb19146a/6be0f17e-ee63-4970-bd01-abdbd03439ef)
-- **Contact & OpSec rule:** Private email `btcguardianshq@proton.me` is my sole first point of contact before any phone conversations ever take place, under my personal OpSec ruleset.
+- **Sample report (Verify Pack #001, Signet only):** [Offline Tails 2-of-3 Signet PSBT Verification](https://btcguardianshq.info/verify-pack-001.html) ([Markdown mirror](docs/verify-pack-001.md))
+- **Contact & OpSec rule:** Private email [btcguardianshq@proton.me](mailto:btcguardianshq@proton.me?subject=Verify%20Pack%20request) is my sole first point of contact before any phone conversations ever take place, under my personal OpSec ruleset.
 - **Use of funds & 5% pledge:** Revenue goes toward running costs, needed hardware/software upgrades, and backup systems on my build machines, with **5% of all Verify Pack revenue pledged** to cypherpunk / open-source Bitcoin and privacy charities and to [UCLH Charity](https://uclhcharity.org.uk/) (University College London Hospitals, London).
 
 ## Sponsor
