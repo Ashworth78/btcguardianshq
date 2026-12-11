@@ -61,17 +61,89 @@ function signReadOnly(psbtFile, netName = 'signet') {
   return { inTotal, outTotal, fee, psbt };
 }
 
-// Find which of our keys owns an input: check the first 20 receive
-// and change addresses on m/84'/1'/0' (signet/testnet BIP84).
-function findKey(root, script, network) {
-  for (const chain of [0, 1]) {
-    for (let n = 0; n < 20; n++) {
-      const child = root.derivePath(`m/84'/1'/0'/${chain}/${n}`);
-      const pay = bitcoin.payments.p2wpkh({ pubkey: Buffer.from(child.publicKey), network });
-      if (Buffer.from(pay.output).equals(Buffer.from(script))) return child;
+// Default size of the fallback scan: this many receive and this many change
+// addresses on m/84'/1'/0'. Change it with --gap-limit (sign command).
+const DEFAULT_GAP_LIMIT = 1000;
+const MAX_GAP_LIMIT = 100000;
+
+function checkGapLimit(n) {
+  if (!Number.isInteger(n) || n < 1 || n > MAX_GAP_LIMIT) {
+    throw new Error('Gap limit must be a whole number from 1 to ' + MAX_GAP_LIMIT + '.');
+  }
+  return n;
+}
+
+function isP2wpkh(script) {
+  return script.length === 22 && script[0] === 0x00 && script[1] === 0x14;
+}
+
+// Find which of our keys owns a P2WPKH input on m/84'/1'/0' (signet/testnet BIP84).
+// Returns { key, via, note }. key is null when nothing was found, and note says why.
+//  1. If the PSBT input has bip32Derivation, use it: take the entry whose
+//     fingerprint matches this seed, derive that exact path, and require that
+//     the derived public key equals the entry's public key AND that its P2WPKH
+//     script equals the input's script. Any inconsistency throws. If no entry
+//     matches this seed's fingerprint, the input is not ours: no scan is done.
+//  2. Only when the input has no derivation info at all, scan receive and change
+//     addresses up to gapLimit each. Matching is by script, so it is exact.
+// tapBip32Derivation belongs to taproot inputs, which this tool does not sign;
+// on a P2WPKH input it is treated as unusable derivation info (no guessing).
+function findKey(root, inp, script, network, opts = {}) {
+  const gap = checkGapLimit(opts.gapLimit === undefined ? DEFAULT_GAP_LIMIT : opts.gapLimit);
+  const spk = Buffer.from(script);
+  if (!isP2wpkh(spk)) return { key: null, via: null, note: 'not a P2WPKH input' };
+  const account = root.derivePath("m/84'/1'/0'");
+  const scriptOf = (child) =>
+    Buffer.from(bitcoin.payments.p2wpkh({ pubkey: Buffer.from(child.publicKey), network }).output);
+
+  const derivs = (inp && inp.bip32Derivation) || [];
+  const tapDerivs = (inp && inp.tapBip32Derivation) || [];
+  if (derivs.length > 0) {
+    const fp = Buffer.from(root.fingerprint);
+    const mine = derivs.filter((d) => Buffer.from(d.masterFingerprint).equals(fp));
+    if (mine.length === 0) {
+      return {
+        key: null, via: null,
+        note: 'the PSBT says this input belongs to a different key (fingerprint '
+          + Buffer.from(derivs[0].masterFingerprint).toString('hex')
+          + ', this seed is ' + fp.toString('hex') + '); refusing to guess',
+      };
+    }
+    for (const d of mine) {
+      const m = /^m\/84'\/1'\/0'\/([01])\/(\d{1,10})$/.exec(d.path);
+      if (!m || Number(m[2]) > 0x7fffffff) {
+        throw new Error("Refusing key path outside m/84'/1'/0'/[0|1]/N for a P2WPKH input: " + d.path);
+      }
+      const child = account.derive(Number(m[1])).derive(Number(m[2]));
+      if (!Buffer.from(child.publicKey).equals(Buffer.from(d.pubkey))) {
+        throw new Error('BIP32 derivation pubkey mismatch at ' + d.path + ': refusing to sign.');
+      }
+      if (!scriptOf(child).equals(spk)) {
+        throw new Error('Key at ' + d.path + " does not match this input's script: refusing to sign.");
+      }
+      return { key: child, via: 'bip32Derivation', note: d.path };
     }
   }
-  return null;
+  if (tapDerivs.length > 0) {
+    return { key: null, via: null, note: 'only taproot derivation data on a P2WPKH input; not supported' };
+  }
+
+  // No derivation info at all: bounded scan.
+  for (const chain of [0, 1]) {
+    const chainNode = account.derive(chain);
+    for (let n = 0; n < gap; n++) {
+      const child = chainNode.derive(n);
+      if (scriptOf(child).equals(spk)) {
+        return { key: child, via: 'scan', note: "m/84'/1'/0'/" + chain + '/' + n };
+      }
+    }
+  }
+  return {
+    key: null, via: 'scan',
+    note: 'no key found: no derivation info in the PSBT, and none of the first ' + gap
+      + " receive and " + gap + " change addresses on m/84'/1'/0' match. "
+      + 'If the key is further along, use --gap-limit N.',
+  };
 }
 // Fallback for P2WSH miniscript inputs: match via witnessScript and bip32Derivation.
 function findWshKey(root, inp, script, network) {
@@ -92,7 +164,8 @@ function findWshKey(root, inp, script, network) {
   return null;
 }
 
-function signWithMnemonic(psbtFile, netName, mnemonic, outFile) {
+function signWithMnemonic(psbtFile, netName, mnemonic, outFile, opts = {}) {
+  const gapLimit = checkGapLimit(opts.gapLimit === undefined ? DEFAULT_GAP_LIMIT : opts.gapLimit);
   const bip39 = require('bip39');
   const { BIP32Factory } = require('bip32');
   const network = bitcoin.networks.testnet;
@@ -100,20 +173,37 @@ function signWithMnemonic(psbtFile, netName, mnemonic, outFile) {
   const { psbt } = signReadOnly(psbtFile, netName);
   const root = BIP32Factory(ecc).fromSeed(bip39.mnemonicToSeedSync(mnemonic), network);
   let signed = 0;
+  const notes = [];
   psbt.data.inputs.forEach((inp, i) => {
     const txin = psbt.txInputs[i];
     const utxo = inp.witnessUtxo ||
       (inp.nonWitnessUtxo && bitcoin.Transaction.fromBuffer(inp.nonWitnessUtxo).outs[txin.index]);
-    const key = findKey(root, utxo.script, network) || findWshKey(root, inp, utxo.script, network);
-    if (!key) { console.log(`  #${i} not ours, skipped`); return; }
+    const found = findKey(root, inp, utxo.script, network, { gapLimit });
+    let key = found.key;
+    let how = found.via ? found.via + ' ' + found.note : '';
+    if (!key) {
+      key = findWshKey(root, inp, utxo.script, network);
+      if (key) how = 'bip32Derivation (P2WSH)';
+    }
+    if (!key) {
+      console.log('  #' + i + ' not ours, skipped');
+      if (found.note && found.note !== 'not a P2WPKH input') {
+        console.log('      ' + found.note);
+        notes.push('#' + i + ': ' + found.note);
+      }
+      return;
+    }
     psbt.signInput(i, key);
     if (!psbt.validateSignaturesOfInput(i, (pub, hash, sig) => ecc.verify(hash, pub, sig))) {
-      throw new Error(`Input ${i}: signature check failed.`);
+      throw new Error('Input ' + i + ': signature check failed.');
     }
-    console.log(`  #${i} signed`);
+    console.log('  #' + i + ' signed (' + how + ')');
     signed++;
   });
-  if (signed === 0) throw new Error('No inputs belong to these shares. Nothing signed.');
+  if (signed === 0) {
+    throw new Error('No inputs belong to these shares. Nothing signed.' +
+      (notes.length ? '\n  ' + notes.join('\n  ') : ''));
+  }
   fs.writeFileSync(outFile, psbt.toBase64() + '\n');
   console.log(`Signed ${signed} input(s). Wrote ${outFile}`);
 }
@@ -179,4 +269,4 @@ function showXpub(mnemonic, netName = 'signet') {
   console.log(`[${fp}/48h/1h/0h/2h]${tpub}`);
 }
 
-module.exports = { signReadOnly, signWithMnemonic, showAddress, showDescriptor, showXpub };
+module.exports = { DEFAULT_GAP_LIMIT, MAX_GAP_LIMIT, findKey, signReadOnly, signWithMnemonic, showAddress, showDescriptor, showXpub };

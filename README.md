@@ -71,21 +71,47 @@ node vault.js sign --psbt FILE --network signet
 # Sign that PSBT from shares, after you type yes. Writes FILE.signed.psbt
 node vault.js sign --psbt FILE --network signet share-1.json share-3.json share-5.json
 
+# The key is found from the PSBT's own key path info (fingerprint + path).
+# Only if the PSBT has none, vault.js scans 1000 receive + 1000 change addresses.
+# Search wider (or narrower) with --gap-limit N (1 to 100000)
+node vault.js sign --psbt FILE --gap-limit 5000 share-1.json share-3.json share-5.json
+
 # Show the receive address, or a descriptor, from shares
 node vault.js address share-1.json share-3.json share-5.json
 node vault.js descriptor --network signet share-1.json share-3.json share-5.json
 
 # Old v1 (scrypt) shares
 node vault.js reconstruct --legacy --show FILE_OR_STRING ...
+
+# Key exposure check (read-only, offline): is the public key already visible on the chain?
+node vault.js exposure --input outputs.json
+node vault.js exposure --descriptor "wpkh([fp/84h/1h/0h]tpub.../<0;1>/*)" --count 20
+node vault.js exposure share-1.json share-3.json share-5.json
+
+# Heir vault with the heir key held as a hash, and a fresh index on every refresh (public keys only)
+node vault.js heir-vault --network regtest --owner-key "[fp/48h/1h/0h/2h]tpub..." --heir-key "[fp/48h/1h/0h/2h]tpub..." --older 144 --refresh-index 0
 ```
 
-`--network` accepts `signet` or `testnet` only. Mainnet is refused.
+`--network` accepts `signet` or `testnet` only (`heir-vault` also accepts `regtest`, which is the default for testing). Mainnet is refused.
 
 A watch-only helper, `vault/countdown.js`, prints how many blocks are left on an `older(N)` heir path from a `listunspent` JSON file (public data only: no keys, no shares, no RPC):
 
 ```bash
 node countdown.js <N blocks> <listunspent.json>
 ```
+
+### Key exposure check (`exposure`)
+
+A read-only, offline check that shows where a public key is already visible on the chain, so you can see how much a future quantum computer could reach. It reduces quantum exposure by showing where to look. It does not change what Bitcoin can do today, and it moves nothing. Signet and testnet only.
+
+Levels follow the draft [BIP-362](https://github.com/bitcoin/bips/pull/2294) (v0.8.1, "Output Public Key Exposure Classification" by duncan0k; a draft, not merged, not a standard), which is the prior art for this command:
+
+- `EXPOSED_AT_REST`: P2PK, bare multisig and Taproot outputs, and hash types (P2PKH, P2WPKH, P2SH, P2WSH) already spent from.
+- `EXPOSED_ON_SPEND`: hash types where you say every confirmed transaction was checked and nothing shows the key.
+- `NOT_EXPOSED`: needs a post-quantum output type. None exists yet, so this tool never reports it.
+- `UNDETERMINED`: missing history or an unknown type. Missing data never gives a safer level.
+
+Input is a JSON list (or `{"outputs": [...]}`) of `{"address": ...}` or `{"script": "hex"}`, with optional `spent_before`, `history_complete`, `times_funded`, `amount_sats` and `label`. Details, limits and a worked example: [docs/key-exposure.md](docs/key-exposure.md).
 
 For non-technical heirs, see [docs/heir-runbook.md](docs/heir-runbook.md). Store each share in a separate physical place.
 
@@ -101,6 +127,8 @@ For non-technical heirs, see [docs/heir-runbook.md](docs/heir-runbook.md). Store
 - Miniscript heir path in vault.js on Signet: the owner can spend at once, or the heir after `older(6)`. 6 blocks is test-only. ([write-up](docs/miniscript-heir-path.md))
 - Own archival Bitcoin Core node ([proofs](docs/Node-proofs.md))
 - PSBT inspect and signing from shares, on Signet and testnet only (`vault.js sign`)
+- Read-only key exposure check, levels from draft BIP-362 (`vault.js exposure`, Signet and testnet only)
+- Heir key held as a hash (`pkh()`) with a fresh heir key index on every refresh (`vault.js heir-vault`, regtest, Signet and testnet only; [write-up](docs/heir-key-hash.md)). Prototype, not audited.
 - A 2-of-3 multisig spend on Signet, signed offline by two test signers ([write-up](docs/multisig-signet-test.md)). Test keys only; not combined with the heir path.
 - Automated test suite (107/107 passing) running in CI on Node 20, 22 and 24 plus CodeQL, with 0 `npm audit` vulnerabilities, KDF parameter bounds checks, and offline PSBT guard tests ([v0.3.0](https://github.com/Ashworth78/btcguardianshq/releases/tag/v0.3.0))
 - Verify Pack #001 (3 Dec 2026, Signet-only): 2-of-3 P2WSH spend funded (`93f7b449b2ffb850c2b482c372354569e3df90f0d21bf562f2ca15c3781b653b`), unsigned PSBT built on a self-hosted Signet Bitcoin Core node, signed fully offline on Tails with Trezor One (Bitcoin-only firmware `v1.14.3`) + Sparrow `v2.5.7`, and broadcast (`e20f53dd3452bf89a5e5cf7ac984752e8179aacb385dec05dbfa8a2fbbbb87ca`, 292 sats fee, 2 sat/vB) — clean Trezor clear-signing pass plus 3 reproducible Sparrow UX findings
@@ -181,6 +209,8 @@ Please test with fake data only. Do not paste seeds, shares, passphrases, or RPC
 | [docs/vault-recovery.md](docs/vault-recovery.md) · [docs/funding-your-vault.md](docs/funding-your-vault.md) · [docs/architecture.md](docs/architecture.md) | Recovery overview, how coins relate to the seed, and a high-level layout |
 | [docs/multisig-signet-test.md](docs/multisig-signet-test.md) | 2-of-3 multisig Signet test |
 | [docs/inheritance-model.md](docs/inheritance-model.md) | How the inheritance model works, timelock limits, and prior art |
+| [docs/key-exposure.md](docs/key-exposure.md) | The `exposure` command: where a public key is already visible (levels from draft BIP-362) |
+| [docs/heir-key-hash.md](docs/heir-key-hash.md) | The `heir-vault` command: heir key held as a hash, fresh heir index on every refresh, and what that does and does not protect |
 | [docs/STATUS.md](docs/STATUS.md) | Feature-by-feature status table (single source of truth) |
 | [REVIEW.md](REVIEW.md) · [SECURITY.md](SECURITY.md) | Review scope, threat model, and how to report a vulnerability |
 
