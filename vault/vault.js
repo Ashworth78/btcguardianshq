@@ -79,6 +79,8 @@ Options:
   --legacy    Read old v1 shares
   --psbt FILE PSBT to show (read-only), or to sign if share files are given
   --network N signet or testnet only (default signet)
+  --gap-limit N  sign only: when the PSBT has no key path info, search N receive
+              and N change addresses for the key (default 1000, max 100000)
 
 Passphrase is always prompted (hidden). For tests only, set ${TEST_ENV}.
 `);
@@ -94,6 +96,7 @@ function parseArgs(argv) {
     scheme: '3/5',
     psbt: null,
     network: 'signet',
+    gapLimit: null,
     files: [],
     help: false,
   };
@@ -119,6 +122,11 @@ function parseArgs(argv) {
     } else if (a === '--psbt') {
       if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) die('--psbt needs a file');
       opts.psbt = argv[++i];
+    } else if (a === '--gap-limit') {
+      if (i + 1 >= argv.length || !/^\d+$/.test(argv[i + 1])) die('--gap-limit needs a whole number (1 to 100000)');
+      const g = Number(argv[++i]);
+      if (g < 1 || g > 100000) die('--gap-limit must be from 1 to 100000');
+      opts.gapLimit = g;
     } else if (a === '--network') {
       if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) die('--network needs signet or testnet');
       opts.network = argv[++i].toLowerCase();
@@ -499,6 +507,8 @@ async function main() {
     return;
   }
 
+  if (opts.gapLimit !== null && opts.cmd !== 'sign') die('--gap-limit only works with sign');
+
   if (opts.cmd === 'create') {
     if (opts.files.length) die('create does not take extra arguments');
     if (opts.legacy) die('--legacy only works with reconstruct');
@@ -520,7 +530,8 @@ async function main() {
     if (ans.trim() !== 'yes') die('Not signed.');
     const mnemonic = await reconstruct(opts);
     const out = opts.psbt.replace(/\.psbt$/, '') + '.signed.psbt';
-    signWithMnemonic(opts.psbt, opts.network, mnemonic, out);
+    signWithMnemonic(opts.psbt, opts.network, mnemonic, out,
+      opts.gapLimit === null ? {} : { gapLimit: opts.gapLimit });
   } else if (opts.cmd === 'address') {
     if (opts.files.length === 0) die('address needs share files');
     const { showAddress } = require('./psbt-sign');

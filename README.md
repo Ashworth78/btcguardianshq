@@ -71,6 +71,11 @@ node vault.js sign --psbt FILE --network signet
 # Sign that PSBT from shares, after you type yes. Writes FILE.signed.psbt
 node vault.js sign --psbt FILE --network signet share-1.json share-3.json share-5.json
 
+# The key is found from the PSBT's own key path info (fingerprint + path).
+# Only if the PSBT has none, vault.js scans 1000 receive + 1000 change addresses.
+# Search wider (or narrower) with --gap-limit N (1 to 100000)
+node vault.js sign --psbt FILE --gap-limit 5000 share-1.json share-3.json share-5.json
+
 # Show the receive address, or a descriptor, from shares
 node vault.js address share-1.json share-3.json share-5.json
 node vault.js descriptor --network signet share-1.json share-3.json share-5.json
