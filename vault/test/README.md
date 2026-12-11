@@ -39,3 +39,10 @@ review of Argon2/Shamir/BIP39, a timing/leakage audit, or an assurance of financ
 safety. Interactive terminal behavior, concurrent filesystem races, hostile
 large positive KDF costs and other operating systems are not covered. Never use
 real funds, real mnemonics or real passphrases in this suite.
+
+## Key exposure check
+
+`test/exposure.test.cjs` covers `vault.js exposure` (read-only, offline): the
+script-level vectors of draft BIP-362 v0.8.1 (a draft, not a standard), Signet vectors
+for each output type, the fail-closed cases, descriptor derivation against an
+independent derivation, and the mainnet and private-key refusals. Fake data only.

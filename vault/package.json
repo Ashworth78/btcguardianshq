@@ -9,6 +9,6 @@
     "tiny-secp256k1": "^2.2.5"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=1 test/cli.test.cjs test/psbt.test.cjs"
+    "test": "node --test --test-concurrency=1 test/cli.test.cjs test/psbt.test.cjs test/exposure.test.cjs"
   }
 }

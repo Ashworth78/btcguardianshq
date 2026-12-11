@@ -63,6 +63,8 @@ Usage:
   node vault.js address  FILE FILE [...]
   node vault.js descriptor [--network signet|testnet] FILE FILE [...]
   node vault.js xpub     [--network signet|testnet] FILE FILE [...]
+  node vault.js exposure [--network signet|testnet] [--input FILE] [--descriptor TEXT [--type T]] [--count N] [--history-complete]
+  node vault.js exposure [--network signet|testnet] [--input FILE] [--count N] [--history-complete] FILE FILE [...]
   node vault.js --help
 
 Schemes:
@@ -79,6 +81,12 @@ Options:
   --legacy    Read old v1 shares
   --psbt FILE PSBT to show (read-only), or to sign if share files are given
   --network N signet or testnet only (default signet)
+  --input FILE  exposure only: JSON list of outputs (address or script, spent_before)
+  --descriptor TEXT  exposure only: public descriptor, e.g. wpkh([fp/84h/1h/0h]tpub.../<0;1>/*)
+  --type T    exposure only: wpkh, pkh, sh-wpkh, tr or pk, for a bare tpub (default wpkh)
+  --history-complete  exposure only: you checked every confirmed transaction (BIP-362); lets
+              never-spent hash outputs be EXPOSED_ON_SPEND instead of UNDETERMINED
+  --count N   exposure only: addresses to derive per chain (default 20, max 1000)
   --gap-limit N  sign only: when the PSBT has no key path info, search N receive
               and N change addresses for the key (default 1000, max 100000)
 
@@ -97,6 +105,11 @@ function parseArgs(argv) {
     psbt: null,
     network: 'signet',
     gapLimit: null,
+    input: null,
+    descriptor: null,
+    type: null,
+    count: null,
+    historyComplete: false,
     files: [],
     help: false,
   };
@@ -106,6 +119,7 @@ function parseArgs(argv) {
     if (a === '--help' || a === '-h') opts.help = true;
     else if (a === '--show') opts.show = true;
     else if (a === '--legacy') opts.legacy = true;
+    else if (a === '--history-complete') opts.historyComplete = true;
     else if (a === '--out') {
       if (i + 1 >= argv.length) die('--out needs a folder');
       opts.out = argv[++i];
@@ -127,6 +141,20 @@ function parseArgs(argv) {
       const g = Number(argv[++i]);
       if (g < 1 || g > 100000) die('--gap-limit must be from 1 to 100000');
       opts.gapLimit = g;
+    } else if (a === '--input') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) die('--input needs a file');
+      opts.input = argv[++i];
+    } else if (a === '--descriptor') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) die('--descriptor needs the descriptor text');
+      opts.descriptor = argv[++i];
+    } else if (a === '--type') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) die('--type needs wpkh, pkh, sh-wpkh, tr or pk');
+      opts.type = argv[++i].toLowerCase();
+    } else if (a === '--count') {
+      if (i + 1 >= argv.length || !/^\d+$/.test(argv[i + 1])) die('--count needs a whole number (1 to 1000)');
+      const c = Number(argv[++i]);
+      if (c < 1 || c > 1000) die('--count must be from 1 to 1000');
+      opts.count = c;
     } else if (a === '--network') {
       if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) die('--network needs signet or testnet');
       opts.network = argv[++i].toLowerCase();
@@ -366,7 +394,7 @@ async function reconstruct(opts) {
     }
   });
   key.fill(0);
-    if (opts.cmd === 'sign' || opts.cmd === 'address' || opts.cmd === 'descriptor' || opts.cmd === 'xpub') {
+    if (opts.cmd === 'sign' || opts.cmd === 'address' || opts.cmd === 'descriptor' || opts.cmd === 'xpub' || opts.cmd === 'exposure') {
     const m = secrets.hex2str(secrets.combine(plain));
     if (!bip39.validateMnemonic(m)) die('Combined result is not a valid BIP39 mnemonic');
     return m;
@@ -508,6 +536,9 @@ async function main() {
   }
 
   if (opts.gapLimit !== null && opts.cmd !== 'sign') die('--gap-limit only works with sign');
+  if (opts.cmd !== 'exposure' && (opts.input !== null || opts.descriptor !== null || opts.type !== null || opts.count !== null || opts.historyComplete)) {
+    die('--input, --descriptor, --type, --count and --history-complete only work with exposure');
+  }
 
   if (opts.cmd === 'create') {
     if (opts.files.length) die('create does not take extra arguments');
@@ -546,7 +577,22 @@ async function main() {
     if (opts.network === 'mainnet' || opts.network === 'bitcoin') die('Refusing: mainnet is not allowed in this test build.');
     const { showXpub } = require('./psbt-sign');
     showXpub(await reconstruct(opts), opts.network);
- } else {
+  } else if (opts.cmd === 'exposure') {
+    const { runExposure } = require('./exposure');
+    let mnemonic = null;
+    if (opts.files.length) {
+      if (opts.descriptor !== null) die('Give either --descriptor or share files, not both.');
+      mnemonic = await reconstruct(opts);
+    }
+    try {
+      runExposure({
+        inputFile: opts.input, descriptor: opts.descriptor, type: opts.type,
+        count: opts.count, network: opts.network, mnemonic, historyComplete: opts.historyComplete,
+      });
+    } catch (e) {
+      die(e.message);
+    }
+  } else {
     die('Unknown command: ' + opts.cmd);
   }
 }
