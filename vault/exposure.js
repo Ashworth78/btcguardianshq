@@ -25,7 +25,7 @@ const MAX_OUTPUTS = 100000;
 const DEFAULT_COUNT = 20;
 const MAX_COUNT = 1000;
 const TYPES = ['wpkh', 'pkh', 'sh-wpkh', 'tr', 'pk'];
-const ENTRY_FIELDS = ['address', 'script', 'spent_before', 'history_complete', 'times_funded', 'amount_sats', 'label'];
+const ENTRY_FIELDS = ['address', 'script', 'spent_before', 'history_complete', 'times_funded', 'amount_sats', 'label', 'witness_script'];
 
 const MAINNET_MSG = 'Refusing: mainnet is not allowed in this test build.';
 
@@ -206,9 +206,18 @@ function readOutputsFile(file) {
     if (e.label !== undefined && (typeof e.label !== 'string' || e.label.length > 60)) {
       throw new Error(where + '"label" must be text, 60 characters or fewer.');
     }
+    let witnessScript;
+    if (e.witness_script !== undefined) {
+      if (typeof e.witness_script !== 'string' || !/^([0-9a-fA-F]{2})+$/.test(e.witness_script) || e.witness_script.length > 20000) {
+        throw new Error(where + '"witness_script" must be hex.');
+      }
+      witnessScript = Buffer.from(e.witness_script, 'hex');
+      const spk = Buffer.concat([Buffer.from([0x00, 0x20]), Buffer.from(bitcoin.crypto.sha256(witnessScript))]);
+      if (!spk.equals(script)) throw new Error(where + '"witness_script" does not match this P2WSH output (its SHA-256 is not the output hash).');
+    }
     return {
       script, spentBefore: e.spent_before, historyComplete: e.history_complete,
-      timesFunded: e.times_funded, amount: e.amount_sats, label: e.label,
+      timesFunded: e.times_funded, amount: e.amount_sats, label: e.label, witnessScript,
     };
   });
   return { entries, historyComplete: fileComplete };
@@ -314,6 +323,21 @@ const ADVICE = {
   UNDETERMINED: 'Treat like EXPOSED_AT_REST until more history is checked.',
 };
 
+// What a P2WSH witnessScript shows once it is spent: raw public keys, and keys held
+// only as a hash (DUP HASH160 <20 bytes> EQUALVERIFY CHECKSIG[VERIFY], i.e. miniscript pkh()).
+function scriptKeyExposure(witnessScript) {
+  const { ops } = instructions(witnessScript);
+  let rawKeys = 0;
+  let keyHashes = 0;
+  ops.forEach(([op, data], i) => {
+    if (!data) return;
+    if ((data.length === 33 || data.length === 65) && isKey(data)) rawKeys++;
+    if (data.length === 20 && i >= 2 && ops[i - 2][0] === 0x76 && ops[i - 1][0] === 0xa9 &&
+        i + 2 < ops.length && ops[i + 1][0] === 0x88 && (ops[i + 2][0] === 0xac || ops[i + 2][0] === 0xad)) keyHashes++;
+  });
+  return { rawKeys, keyHashes };
+}
+
 function judge(script, spentBefore, historyComplete, timesFunded) {
   const c = classifyScript(script);
   const note = [];
@@ -367,6 +391,7 @@ function checkExposure(entries, defaults = {}) {
   const rows = entries.map((e) => ({
     ...e,
     ...judge(e.script, e.spentBefore, e.historyComplete !== undefined ? e.historyComplete : defaults.historyComplete, e.timesFunded),
+    keys: e.witnessScript ? scriptKeyExposure(e.witnessScript) : undefined,
   }));
   const counts = {};
   for (const l of LEVELS) counts[l] = 0;
@@ -394,6 +419,10 @@ function printReport(res, { network, source }) {
       (r.label ? '  "' + r.label + '"' : '') + (r.amount !== undefined ? '  ' + r.amount + ' sats' : ''));
     console.log('       ' + r.why);
     for (const n of r.note) console.log('       NOTE: ' + n);
+    if (r.keys) {
+      console.log('       witnessScript: ' + r.keys.rawKeys + ' raw public key(s) shown on any spend; ' +
+        r.keys.keyHashes + ' key(s) held as a hash (shown as the hash, not the key, unless the path that needs that key is used)');
+    }
   });
   console.log('');
   console.log('Summary');
@@ -462,4 +491,4 @@ function runExposure({ inputFile, descriptor, type, count, network, mnemonic, hi
   return res;
 }
 
-module.exports = { classifyScript, checkExposure, parseDescriptor, deriveAll, descriptorFromMnemonic, readOutputsFile, runExposure, DEFAULT_COUNT, MAX_COUNT };
+module.exports = { classifyScript, scriptKeyExposure, checkExposure, parseDescriptor, deriveAll, descriptorFromMnemonic, readOutputsFile, runExposure, DEFAULT_COUNT, MAX_COUNT };

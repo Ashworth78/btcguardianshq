@@ -46,3 +46,13 @@ real funds, real mnemonics or real passphrases in this suite.
 script-level vectors of draft BIP-362 v0.8.1 (a draft, not a standard), Signet vectors
 for each output type, the fail-closed cases, descriptor derivation against an
 independent derivation, and the mainnet and private-key refusals. Fake data only.
+
+## Heir key hash and fresh refresh index
+
+`test/heir.test.cjs` covers `vault.js heir-vault` (read-only, offline) and the `witness_script` field of
+`exposure`: exact script bytes, the heir hash in the script and never the raw heir key, distinct keys,
+hashes and addresses on consecutive refreshes, the mainnet and private-key refusals, and range checks.
+Fake data only. `test/heir-regtest.cjs` is **not** part of `npm test`. Run it with `npm run test:regtest`
+(set `BITCOIND` and `BITCOIN_CLI` to your own binaries): it starts a private regtest node with no peers and
+checks the same addresses in Bitcoin Core, a refresh with no raw heir key in the transaction, and the heir spend
+after the delay.

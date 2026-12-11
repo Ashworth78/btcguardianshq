@@ -65,6 +65,7 @@ Usage:
   node vault.js xpub     [--network signet|testnet] FILE FILE [...]
   node vault.js exposure [--network signet|testnet] [--input FILE] [--descriptor TEXT [--type T]] [--count N] [--history-complete]
   node vault.js exposure [--network signet|testnet] [--input FILE] [--count N] [--history-complete] FILE FILE [...]
+  node vault.js heir-vault --owner-key TPUB --heir-key TPUB --older N [--refresh-index I] [--network regtest|signet|testnet] [--json]
   node vault.js --help
 
 Schemes:
@@ -86,6 +87,11 @@ Options:
   --type T    exposure only: wpkh, pkh, sh-wpkh, tr or pk, for a bare tpub (default wpkh)
   --history-complete  exposure only: you checked every confirmed transaction (BIP-362); lets
               never-spent hash outputs be EXPOSED_ON_SPEND instead of UNDETERMINED
+  --owner-key, --heir-key  heir-vault only: public tpub keys, e.g. [fp/48h/1h/0h/2h]tpub...
+  --older N   heir-vault only: blocks before the heir can spend (1 to 65535)
+  --refresh-index I  heir-vault only: index of the current vault (default 0). Each refresh moves to I+1,
+              so every refresh uses a new owner key and a new heir key hash
+  --json      heir-vault only: print the result as JSON
   --count N   exposure only: addresses to derive per chain (default 20, max 1000)
   --gap-limit N  sign only: when the PSBT has no key path info, search N receive
               and N change addresses for the key (default 1000, max 100000)
@@ -109,6 +115,11 @@ function parseArgs(argv) {
     descriptor: null,
     type: null,
     count: null,
+    ownerKey: null,
+    heirKey: null,
+    older: null,
+    refreshIndex: null,
+    json: false,
     historyComplete: false,
     files: [],
     help: false,
@@ -120,6 +131,18 @@ function parseArgs(argv) {
     else if (a === '--show') opts.show = true;
     else if (a === '--legacy') opts.legacy = true;
     else if (a === '--history-complete') opts.historyComplete = true;
+    else if (a === '--json') opts.json = true;
+    else if (a === '--owner-key' || a === '--heir-key') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) die(a + ' needs a public tpub key');
+      if (a === '--owner-key') opts.ownerKey = argv[++i];
+      else opts.heirKey = argv[++i];
+    } else if (a === '--older') {
+      if (i + 1 >= argv.length || !/^\d+$/.test(argv[i + 1])) die('--older needs a whole number of blocks (1 to 65535)');
+      opts.older = Number(argv[++i]);
+    } else if (a === '--refresh-index') {
+      if (i + 1 >= argv.length || !/^\d+$/.test(argv[i + 1])) die('--refresh-index needs a whole number (0 or more)');
+      opts.refreshIndex = Number(argv[++i]);
+    }
     else if (a === '--out') {
       if (i + 1 >= argv.length) die('--out needs a folder');
       opts.out = argv[++i];
@@ -540,6 +563,10 @@ async function main() {
     die('--input, --descriptor, --type, --count and --history-complete only work with exposure');
   }
 
+  if (opts.cmd !== 'heir-vault' && (opts.ownerKey !== null || opts.heirKey !== null || opts.older !== null || opts.refreshIndex !== null || opts.json)) {
+    die('--owner-key, --heir-key, --older, --refresh-index and --json only work with heir-vault');
+  }
+
   if (opts.cmd === 'create') {
     if (opts.files.length) die('create does not take extra arguments');
     if (opts.legacy) die('--legacy only works with reconstruct');
@@ -588,6 +615,17 @@ async function main() {
       runExposure({
         inputFile: opts.input, descriptor: opts.descriptor, type: opts.type,
         count: opts.count, network: opts.network, mnemonic, historyComplete: opts.historyComplete,
+      });
+    } catch (e) {
+      die(e.message);
+    }
+  } else if (opts.cmd === 'heir-vault') {
+    if (opts.files.length) die('heir-vault does not take extra arguments');
+    const { runHeirVault } = require('./heir');
+    try {
+      runHeirVault({
+        ownerKey: opts.ownerKey, heirKey: opts.heirKey, older: opts.older,
+        refreshIndex: opts.refreshIndex, network: opts.network, json: opts.json,
       });
     } catch (e) {
       die(e.message);

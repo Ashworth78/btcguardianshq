@@ -87,9 +87,12 @@ node vault.js reconstruct --legacy --show FILE_OR_STRING ...
 node vault.js exposure --input outputs.json
 node vault.js exposure --descriptor "wpkh([fp/84h/1h/0h]tpub.../<0;1>/*)" --count 20
 node vault.js exposure share-1.json share-3.json share-5.json
+
+# Heir vault with the heir key held as a hash, and a fresh index on every refresh (public keys only)
+node vault.js heir-vault --network regtest --owner-key "[fp/48h/1h/0h/2h]tpub..." --heir-key "[fp/48h/1h/0h/2h]tpub..." --older 144 --refresh-index 0
 ```
 
-`--network` accepts `signet` or `testnet` only. Mainnet is refused.
+`--network` accepts `signet` or `testnet` only (`heir-vault` also accepts `regtest`, which is the default for testing). Mainnet is refused.
 
 A watch-only helper, `vault/countdown.js`, prints how many blocks are left on an `older(N)` heir path from a `listunspent` JSON file (public data only: no keys, no shares, no RPC):
 
@@ -125,6 +128,7 @@ For non-technical heirs, see [docs/heir-runbook.md](docs/heir-runbook.md). Store
 - Own archival Bitcoin Core node ([proofs](docs/Node-proofs.md))
 - PSBT inspect and signing from shares, on Signet and testnet only (`vault.js sign`)
 - Read-only key exposure check, levels from draft BIP-362 (`vault.js exposure`, Signet and testnet only)
+- Heir key held as a hash (`pkh()`) with a fresh heir key index on every refresh (`vault.js heir-vault`, regtest, Signet and testnet only; [write-up](docs/heir-key-hash.md)). Prototype, not audited.
 - A 2-of-3 multisig spend on Signet, signed offline by two test signers ([write-up](docs/multisig-signet-test.md)). Test keys only; not combined with the heir path.
 - Automated test suite (107/107 passing) running in CI on Node 20, 22 and 24 plus CodeQL, with 0 `npm audit` vulnerabilities, KDF parameter bounds checks, and offline PSBT guard tests ([v0.3.0](https://github.com/Ashworth78/btcguardianshq/releases/tag/v0.3.0))
 - Verify Pack #001 (3 Dec 2026, Signet-only): 2-of-3 P2WSH spend funded (`93f7b449b2ffb850c2b482c372354569e3df90f0d21bf562f2ca15c3781b653b`), unsigned PSBT built on a self-hosted Signet Bitcoin Core node, signed fully offline on Tails with Trezor One (Bitcoin-only firmware `v1.14.3`) + Sparrow `v2.5.7`, and broadcast (`e20f53dd3452bf89a5e5cf7ac984752e8179aacb385dec05dbfa8a2fbbbb87ca`, 292 sats fee, 2 sat/vB) — clean Trezor clear-signing pass plus 3 reproducible Sparrow UX findings
@@ -206,6 +210,7 @@ Please test with fake data only. Do not paste seeds, shares, passphrases, or RPC
 | [docs/multisig-signet-test.md](docs/multisig-signet-test.md) | 2-of-3 multisig Signet test |
 | [docs/inheritance-model.md](docs/inheritance-model.md) | How the inheritance model works, timelock limits, and prior art |
 | [docs/key-exposure.md](docs/key-exposure.md) | The `exposure` command: where a public key is already visible (levels from draft BIP-362) |
+| [docs/heir-key-hash.md](docs/heir-key-hash.md) | The `heir-vault` command: heir key held as a hash, fresh heir index on every refresh, and what that does and does not protect |
 | [docs/STATUS.md](docs/STATUS.md) | Feature-by-feature status table (single source of truth) |
 | [REVIEW.md](REVIEW.md) · [SECURITY.md](SECURITY.md) | Review scope, threat model, and how to report a vulnerability |
 

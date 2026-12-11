@@ -21,7 +21,8 @@ The four levels, the fail-closed rule and the advice lines come from the draft *
 
 - It does not look anything up. You supply the spend history, for example from your own full node. `history_complete: true` means *you* checked every confirmed transaction through a chosen block.
 - Levels use confirmed chain data only. A key shared as an xpub, or seen in an unconfirmed transaction or on a fork, is not counted.
-- It does not read revealed scripts or leaves, so it cannot find outputs that BIP-362's "derived" rule would flag from another transaction's published key or script. Where it matters, the answer stays `UNDETERMINED` unless you say the history is complete.
+- It reads a P2WSH script only if you give it as `witness_script` (hex, checked against the output). Then it adds one line saying how many raw keys the script shows on any spend and how many keys it holds only as a hash ([heir-key-hash.md](heir-key-hash.md)). The level does not change.
+- It does not read revealed scripts or leaves from the chain, so it cannot find outputs that BIP-362's "derived" rule would flag from another transaction's published key or script. Where it matters, the answer stays `UNDETERMINED` unless you say the history is complete.
 - A Taproot output with no usable key-path key still counts as `EXPOSED_AT_REST`, as in BIP-362.
 - Descriptor checksums are accepted but not verified.
 
