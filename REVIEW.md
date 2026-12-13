@@ -13,6 +13,9 @@ This is not a paid audit, and there is no bounty or reward.
 - `sign`: inspect or sign a PSBT, Signet/testnet only.
 - `address` and `descriptor`: show test addresses and descriptors.
 - `xpub`: BIP48 key for the multisig test.
+- `exposure`: read-only, offline check of where a public key is already visible (levels from draft BIP-362), Signet/testnet only.
+- `heir-vault`: builds the heir vault descriptor with the heir key held as a hash (`pkh()`) and a fresh index on every refresh, from public tpub keys only; regtest, Signet and testnet only.
+- `sign` finds the signing key from the PSBT's own BIP32 derivation info, with a gap-limit fallback (`--gap-limit`).
 - `countdown.js`: watch-only timelock countdown.
 - The passphrase is asked for with a hidden prompt (12 characters minimum) and is never taken from the command line.
 - `create` prints a placeholder miniscript example only. Separately, a Signet-only miniscript heir path and PSBT signing exist (see the README). Neither has had outside review, and `vault.js` refuses mainnet.
@@ -30,6 +33,8 @@ This is not a paid audit, and there is no bounty or reward.
 5. Error handling: does it leak anything, and do wrong-passphrase or tampered-share cases fail clearly?
 6. Dependency pinning (argon2 0.44.0, bip39, secrets.js-grempe).
 7. `vault/psbt-sign.js`: what `sign` shows versus what it checks (it does not yet check that change outputs belong to the wallet), the key paths it derives (m/84'/1'/0', m/48'/1'/0'/2'), how it finds the key for a P2WSH input, and the mainnet refusal.
+8. `vault/exposure.js`: are the draft BIP-362 levels applied correctly, and does missing data always fail closed?
+9. `vault/heir.js`: are the script bytes, the heir hash and the per-refresh index derivation correct?
 
 ## How to test (fake data only)
 ```

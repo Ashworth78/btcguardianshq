@@ -16,7 +16,7 @@ So "funding the vault" means: send bitcoin to an address that belongs to the see
 2. Run vault.js `node vault.js create --show`. It makes a new 24-word seed, encrypts it with your passphrase, and splits it into 5 shares (any 3 recover it).
 3. Before you wipe anything, open **Sparrow Wallet** (it comes with Tails), choose *New Wallet*, then *Import* with those 24 words.
    - Write down the wallet's **xpub** (the public key that lets you see the wallet) and copy the first **receive address** onto paper or a USB stick.
-   - The xpub and addresses are safe to copy. The 24 words are not.
+   - The 24 words must never be copied anywhere online. The xpub and addresses cannot spend, but they show every address in the wallet, so keep the xpub private and offline too.
 4. Close Sparrow without saving the wallet, then shut down Tails. Tails forgets everything.
 5. Hand out the 5 shares as planned in the heir runbook.
 
@@ -38,5 +38,5 @@ So "funding the vault" means: send bitcoin to an address that belongs to the see
 - Never type the 24 words on an online computer, phone, website or chat.
 - Never photograph the words or the shares.
 - Always do a small test deposit and a test recovery first.
-- The watch-only wallet can see coins but can never spend them, so it is safe on an everyday device.
+- The watch-only wallet can see coins but can never spend them. It still shows every address in the wallet, so keep it and the xpub private.
 - No one from BTCGuardiansHQ will ever ask for your seed, shares or passphrase.
