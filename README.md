@@ -130,7 +130,8 @@ For non-technical heirs, see [docs/heir-runbook.md](docs/heir-runbook.md). Store
 - Read-only key exposure check, levels from draft BIP-362 (`vault.js exposure`, Signet and testnet only)
 - Heir key held as a hash (`pkh()`) with a fresh heir key index on every refresh (`vault.js heir-vault`, regtest, Signet and testnet only; [write-up](docs/heir-key-hash.md)). Prototype, not audited.
 - A 2-of-3 multisig spend on Signet, signed offline by two test signers ([write-up](docs/multisig-signet-test.md)). Test keys only; not combined with the heir path.
-- Automated test suite (107/107 passing) running in CI on Node 20, 22 and 24 plus CodeQL, with 0 `npm audit` vulnerabilities, KDF parameter bounds checks, and offline PSBT guard tests ([v0.3.0](https://github.com/Ashworth78/btcguardianshq/releases/tag/v0.3.0))
+- Automated test suite (157/157 passing on `main` since [PR #34](https://github.com/Ashworth78/btcguardianshq/pull/34)) running in CI on Node 20, 22 and 24 plus CodeQL, with 0 `npm audit` vulnerabilities, KDF parameter bounds checks, and offline PSBT guard tests (the [v0.3.0](https://github.com/Ashworth78/btcguardianshq/releases/tag/v0.3.0) pre-release had 99/99)
+- Live regtest checks of the hashed heir key and fresh refresh index: 25/25 passing against Bitcoin Core `v32.1.0` on a private regtest node with no peers, fake keys only (`npm run test:regtest` in `vault/`; [write-up](docs/heir-key-hash.md))
 - Verify Pack #001 (3 Dec 2026, Signet-only): 2-of-3 P2WSH spend funded (`93f7b449b2ffb850c2b482c372354569e3df90f0d21bf562f2ca15c3781b653b`), unsigned PSBT built on a self-hosted Signet Bitcoin Core node, signed fully offline on Tails with Trezor One (Bitcoin-only firmware `v1.14.3`) + Sparrow `v2.5.7`, and broadcast (`e20f53dd3452bf89a5e5cf7ac984752e8179aacb385dec05dbfa8a2fbbbb87ca`, 292 sats fee, 2 sat/vB) — clean Trezor clear-signing pass plus 3 reproducible Sparrow UX findings
 - Private, LAN-only Mempool explorer (blocks and transactions work; full address history needs an indexer such as Fulcrum, which is not set up yet). It is never exposed to the internet.
 
@@ -231,7 +232,9 @@ BTCGuardiansHQ stands on the work of others. Thank you.
 - [Liana](https://wizardsardine.com/liana/) by Wizardsardine, who pioneered decaying-timelock miniscript wallets. Early Signet tests used a vault.js seed as the Liana heir key. The later vault.js miniscript path follows the same idea.
 - [Sparrow Wallet](https://sparrowwallet.com/), used to read and check heir keys and fingerprints.
 - [Trezor](https://trezor.io/) (SatoshiLabs), used with official Bitcoin-only firmware (`v1.14.3`) for offline Signet clear-signing and 2-of-3 address verification on Tails.
-- [Bitcoin Core](https://bitcoincore.org/), which runs the archival node and builds or finalises PSBTs.
+- [Bitcoin Core](https://bitcoincore.org/), which runs the archival node and builds or finalises PSBTs. Its miniscript compiler (`v32.1.0`) was used on private regtest to check the `heir-vault` descriptors independently.
+- Draft [BIP-362](https://github.com/bitcoin/bips/pull/2294), "Output Public Key Exposure Classification" by duncan0k (a draft, not merged, not a standard), whose levels the `exposure` command follows.
+- LearnBitcoin on [Bitcoin Stack Exchange](https://bitcoin.stackexchange.com/a/133230/126964), for a careful regtest comparison of `pk()` and `pkh()` heir branches and for the BIP-32 xpub-privacy caveat: a published child key is harmless to its siblings only while the parent xpub or descriptor stays private, so keep watch-only xpubs and descriptors private and offline.
 - [Tails](https://tails.net/), the offline system where vault.js runs.
 - [mempool.space](https://mempool.space/), whose open-source explorer sits behind the private LAN explorer, and how node block hashes are checked.
 - [Contributors](https://github.com/Ashworth78/btcguardianshq/graphs/contributors).

@@ -9,7 +9,9 @@
 
 ## Prior art
 
-Decaying-timelock miniscript wallets were pioneered by **Liana** (Wizardsardine), and this follows the same idea in a small, offline-first tool. The draft **BIP-362** (Output Public Key Exposure Classification, by duncan0k; a draft, not merged, not a standard) is the prior art for looking at where keys are visible; `vault.js exposure` uses its levels.
+Decaying-timelock miniscript wallets were pioneered by **Liana** (Wizardsardine), and this follows the same idea in a small, offline-first tool. The draft **BIP-362** (Output Public Key Exposure Classification, by duncan0k; a draft, not merged, not a standard) is the prior art for looking at where keys are visible; `vault.js exposure` uses its levels. **Bitcoin Core** (`v32.1.0`) and its miniscript compiler were used on private regtest to check the descriptors independently, offline on **Tails**.
+
+Thank you to **LearnBitcoin** on Bitcoin Stack Exchange for a critical regtest review of `pk()` versus `pkh()` heir branches, fresh-index refreshes, and the BIP-32 xpub-privacy caveat ([answer](https://bitcoin.stackexchange.com/a/133230/126964)).
 
 ## Policy
 
@@ -51,6 +53,8 @@ Signing the refresh uses the existing `vault.js sign` flow on the owner key (`m/
 - The **owner's** raw public key is shown on every spend, owner path or heir path.
 - When the **heir** path is used, the heir's raw key is shown then (it has to be, to sign).
 - Whoever has the heir tpub can derive every heir key. Treat the tpub as private to the people who need it.
+- **BIP-32 xpub privacy.** The child keys used here are not hardened. BIP-32 warns that a parent extended public key, together with any non-hardened child private key derived from it, is equivalent to the parent extended private key. So a published child key is harmless to its siblings only while the parent xpub or descriptor stays private. Keep watch-only xpubs and descriptors private and offline. (Caveat kindly flagged by LearnBitcoin.)
+- LearnBitcoin also pointed out that refreshing **back to the same address**, or leaving other coins at it, makes those outputs `EXPOSED_AT_REST` once the spend confirms, because the owner's key is then public. Always refresh to the fresh index.
 - A hash is not a post-quantum signature. Bitcoin has no quantum-resistant signatures today, and this adds none. It keeps one key out of view for longer. It is an unaudited prototype.
 - The descriptors printed by the command name the heir key, because Bitcoin Core needs it to build the script. That is only on your screen, not on the chain.
 
@@ -61,4 +65,5 @@ Signing the refresh uses the existing `vault.js sign` flow on the owner key (`m/
 ## Tested
 
 - `test/heir.test.cjs`: script bytes, hash instead of raw key, distinct keys, hashes and addresses per refresh, mainnet and private-key refusals, the exposure line. Fake data only.
-- `test/heir-regtest.cjs` (run with `npm run test:regtest`, needs your own `bitcoind` and `bitcoin-cli`): starts a private regtest node with no peers, checks that Bitcoin Core builds the same addresses from the descriptors, funds a vault, refreshes it to the fresh index, shows that the raw heir key is not in the refresh transaction, and spends as the heir after the delay. It also shows that the previous heir key cannot spend the fresh vault.
+- The full unit suite (`npm test` in `vault/`) passes 157/157.
+- `test/heir-regtest.cjs` (run with `npm run test:regtest`, needs your own `bitcoind` and `bitcoin-cli`): starts a private regtest node with no peers. All 25 checks pass: Bitcoin Core builds the same addresses from the descriptors, funds a vault, refreshes it to the fresh index, shows that the raw heir key is not in the refresh transaction, and spends as the heir after the delay. It also shows that the previous heir key cannot spend the fresh vault.

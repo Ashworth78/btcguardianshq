@@ -4,6 +4,9 @@
    - AES-256-GCM encryption
    - 3-of-5 Shamir's Secret Sharing
    - Miniscript heir path and PSBT signing (Signet/testnet only): `vault.js` signs the owner or heir spend of a P2WSH miniscript wallet from shares. `create` also prints a placeholder policy. Not for mainnet.
+   - PSBT key lookup uses the PSBT's own BIP32 derivation info, with a gap-limit fallback (`vault.js sign`)
+   - Read-only offline key exposure check (`vault.js exposure`), levels from draft BIP-362
+   - Heir vault with the heir key held as a hash (`pkh()`) and a fresh index on every refresh (`vault.js heir-vault`; regtest, Signet and testnet only)
    - Runs offline in Tails OS with networking disabled
 
 2. **Bitcoin Node**
