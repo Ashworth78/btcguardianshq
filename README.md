@@ -125,6 +125,7 @@ For non-technical heirs, see [docs/heir-runbook.md](docs/heir-runbook.md). Store
 - [Heir runbook](docs/heir-runbook.md) in plain English
 - Timelocked heir recovery on Signet: a vault.js seed as the Liana heir key, spent alone after the timelock ([test results](docs/miniscript-signet-test.md))
 - Miniscript heir path in vault.js on Signet: the owner can spend at once, or the heir after `older(6)`. 6 blocks is test-only. ([write-up](docs/miniscript-heir-path.md))
+- Repeat of the same miniscript policy on Signet, 17 Dec 2026, built and signed with plain Bitcoin Core v32.1 descriptor wallets and software keys: owner spend confirmed, heir spend refused early, heir spend confirmed after 6 blocks ([write-up](docs/miniscript-signet-software-2026-12-17.md))
 - Own archival Bitcoin Core node ([proofs](docs/Node-proofs.md))
 - PSBT inspect and signing from shares, on Signet and testnet only (`vault.js sign`)
 - Read-only key exposure check, levels from draft BIP-362 (`vault.js exposure`, Signet and testnet only)
@@ -171,6 +172,8 @@ Results (25–26 Nov 2026) are in [docs/miniscript-heir-path.md](docs/miniscript
 
 Earlier Signet tests, using a vault.js seed as the Liana heir key, are in [docs/miniscript-signet-test.md](docs/miniscript-signet-test.md).
 
+A repeat of the same policy on 17 Dec 2026, built and signed with plain Bitcoin Core v32.1 descriptor wallets and fake software keys, is in [docs/miniscript-signet-software-2026-12-17.md](docs/miniscript-signet-software-2026-12-17.md): owner spend `bc0b6e4d04da19c7d0683bc8dc0e8fcd04c0f7c3266b591aba752de398be328d` (block 335,604) and heir spend `fbf0cac5447d6589a781a7cedc46d19f083c0121ffd5ca84264ca56e4851eff1` (block 335,610). Software keys only; Signet only.
+
 Limits: Signet (or testnet) only, fake or test keys only, no outside review yet, and hardware-wallet signing of this path has not been tested.
 
 ## What's next
@@ -198,12 +201,23 @@ Independent volunteer review is wanted. This is not a paid audit, and there is n
 
 Please test with fake data only. Do not paste seeds, shares, passphrases, or RPC secrets into issues or pull requests.
 
+### Public SHRINCS review contributions
+
+Separately from this unaudited prototype, I contribute to the open post-quantum Bitcoin security review at [shrincsnet/shrincs.review](https://github.com/shrincsnet/shrincs.review). All three pull requests below are merged:
+
+- [PR #80248](https://github.com/shrincsnet/shrincs.review/pull/80248) (`FND-099265`, merged 18 Dec 2026): discrepancy finding showing a prior null-result record used j = 0 curves, not a = -3.
+- [PR #80854](https://github.com/shrincsnet/shrincs.review/pull/80854) (`GRV-067510`, merged 18 Dec 2026): null-result verification that P2MR has no output-level key, so there is no hidden key-path hazard of that kind.
+- [PR #87456](https://github.com/shrincsnet/shrincs.review/pull/87456) (`GRV-072762`, merged 19 Dec 2026): null-result check that the packed66 shared-secret parity shift is defined in C89, and that byte 0 bits 7..1 are zero before the parity bit is ORed in.
+
+This review work is separate from `vault.js`. BTCGuardiansHQ adds no post-quantum signatures and makes no post-quantum claims, and these contributions are not an audit of BTCGuardiansHQ.
+
 ## Docs
 
 | Doc | What it is |
 | --- | --- |
 | [docs/heir-runbook.md](docs/heir-runbook.md) | Step-by-step recovery for non-technical heirs |
 | [docs/miniscript-heir-path.md](docs/miniscript-heir-path.md) | Plan 2 Signet write-up (vault.js miniscript path) |
+| [docs/miniscript-signet-software-2026-12-17.md](docs/miniscript-signet-software-2026-12-17.md) | 17 Dec 2026 Signet repeat of the miniscript policy with Bitcoin Core v32.1 software keys |
 | [docs/miniscript-signet-test.md](docs/miniscript-signet-test.md) | Earlier Signet tests with a vault.js seed in Liana |
 | [docs/Node-proofs.md](docs/Node-proofs.md) | Read-only proofs from the archival Bitcoin Core node |
 | [docs/opsec.md](docs/opsec.md) | Operational security rules |
