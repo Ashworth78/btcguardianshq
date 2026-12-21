@@ -16,7 +16,7 @@
 3. **Explorer**
    - Self-hosted Mempool instance on the local network only (not public)
    - Connected to the local node
-   - Blocks and transactions work today; address history needs Fulcrum (in progress)
+   - Blocks and transactions work today; address history needs Fulcrum (not set up yet)
 
 4. **Physical Layer**
    - Shares stored separately (paper or metal) in different locations

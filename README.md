@@ -267,7 +267,7 @@ Alongside building `vault.js`, I offer independent, reproducible Signet-only ver
 
 Keeps the work free. No perks, just thanks.
 
-[GitHub Sponsors](https://github.com/sponsors/Ashworth78), or send bitcoin to:
+[GitHub Sponsors](https://github.com/sponsors/Ashworth78), [Stripe](https://donate.stripe.com/9B6fZa7DreLG4TI3ZX4ZG00), or send bitcoin to:
 
 `1sXyCoMdHmPi2axsmXqLeNSkRi7RXkfPQ`
 
