@@ -14,6 +14,8 @@ Run on 29 Oct 2026, about 08:54 to 09:14 London time (UTC+0). No RPC details, IP
 | Size on disk | 888,246,902,397 bytes (about 888 GB) |
 | Software | Bitcoin Core `/Satoshi:27.0.0/` (from getnetworkinfo, 28 Oct 2026) |
 
+The `/Satoshi:27.0.0/` line is a 28 Oct 2026 snapshot. Later write-ups use Bitcoin Core v32.1.
+
 Best block hash at height 973666:
 `000000000000000000003f1c535de1152535d5d57e9b2ea187cdee4f77ee362e`
 
