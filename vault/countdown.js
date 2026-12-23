@@ -28,6 +28,10 @@ console.log('Heir countdown: older(' + N + ') = about ' + (N / 144).toFixed(1) +
 console.log('');
 let openCount = 0;
 for (const c of coins) {
+if (c === null || typeof c !== 'object' || Array.isArray(c)) {
+console.log('?' + ' ' + ' skipped (bad coin entry)');
+continue;
+}
 const conf = Number(c.confirmations);
 const id = String(c.txid || '?').slice(0, 12) + '...:' + c.vout;
 if (!Number.isInteger(conf) || conf < 0) {
