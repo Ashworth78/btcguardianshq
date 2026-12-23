@@ -31,6 +31,9 @@ const KDF_DEFAULT = { name: 'argon2id', m: 65536, t: 3, p: 1, len: 32 };
 // able to make vault.js hang or run out of memory).
 const KDF_LIMITS = { m: [8192, 1048576], t: [1, 10], p: [1, 16] };
 const LEGACY_SALT = 'btcguardianshq-salt-v1';
+const SALT_LEN = 16;
+const IV_LEN = 12;
+const TAG_LEN = 16;
 const TEST_ENV = 'VAULT_TEST_PASSPHRASE';
 const WORDS_TO_BITS = { 12: 128, 24: 256 };
 const WORDS_DEFAULT = 24;
@@ -350,11 +353,22 @@ function loadV2(file) {
   } catch (e) {
     die(`Cannot read share file ${file}: ${e.message}`);
   }
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) {
+    die(`${file}: share file is not a JSON object`);
+  }
   if (obj.v !== FORMAT_VERSION) {
     die(`${file}: unsupported format version ${obj.v} (try --legacy)`);
   }
   for (const k of ['index', 'threshold', 'total', 'kdf', 'salt', 'iv', 'tag', 'data']) {
     if (obj[k] === undefined) die(`${file}: missing field "${k}"`);
+  }
+  // Exact byte lengths written by create(): 16-byte salt, 12-byte IV, 16-byte
+  // AES-256-GCM auth tag. Node accepts shorter GCM tags, which weakens the
+  // tamper check, so any other length is refused here.
+  for (const [k, len] of [['salt', SALT_LEN], ['iv', IV_LEN], ['tag', TAG_LEN]]) {
+    if (typeof obj[k] !== 'string' || Buffer.from(obj[k], 'base64').length !== len) {
+      die(`${file}: bad ${k} length (expected ${len} bytes)`);
+    }
   }
   return { file, obj };
 }
@@ -470,6 +484,10 @@ async function reconstructLegacy(opts) {
   console.error('LEGACY MODE: old v1 shares');
   const passphrase = await getPassphrase(false);
   const key = crypto.scryptSync(passphrase, LEGACY_SALT, 32);
+  for (const it of items) {
+    if (it.iv.length !== IV_LEN) die(`${it.src.slice(0, 40)}: bad legacy IV length (expected ${IV_LEN} bytes)`);
+    if (it.tag.length !== TAG_LEN) die(`${it.src.slice(0, 40)}: bad legacy tag length (expected ${TAG_LEN} bytes)`);
+  }
   const plain = items.map((it) => {
     try {
       const d = crypto.createDecipheriv('aes-256-gcm', key, it.iv);

@@ -65,5 +65,5 @@ Signing the refresh uses the existing `vault.js sign` flow on the owner key (`m/
 ## Tested
 
 - `test/heir.test.cjs`: script bytes, hash instead of raw key, distinct keys, hashes and addresses per refresh, mainnet and private-key refusals, the exposure line. Fake data only.
-- The full unit suite (`npm test` in `vault/`) passes 157/157.
+- The full unit suite (`npm test` in `vault/`) passes 301/301.
 - `test/heir-regtest.cjs` (run with `npm run test:regtest`, needs your own `bitcoind` and `bitcoin-cli`): starts a private regtest node with no peers. All 25 checks pass: Bitcoin Core builds the same addresses from the descriptors, funds a vault, refreshes it to the fresh index, shows that the raw heir key is not in the refresh transaction, and spends as the heir after the delay. It also shows that the previous heir key cannot spend the fresh vault.

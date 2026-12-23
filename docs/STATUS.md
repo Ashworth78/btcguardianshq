@@ -6,7 +6,7 @@ This table is the single source of truth for what works today and what does not.
 
 | Feature | Status | Evidence | Outside review |
 | --- | --- | --- | --- |
-| Shamir `M-of-N` secret sharing (`vault.js create` / `reconstruct`) | Works on fake data | `vault/test/cli.test.cjs` (CI green; 157 tests in the full suite) | No |
+| Shamir `M-of-N` secret sharing (`vault.js create` / `reconstruct`) | Works on fake data | `vault/test/cli.test.cjs` (CI green; 301 tests in the full suite) | No |
 | Share encryption (`Argon2id` + `AES-256-GCM` + AAD, KDF bounds) | Works on fake data | `vault/test/cli.test.cjs` | No |
 | Offline workflow on Tails | Works on fake data | [docs/opsec.md](opsec.md), [docs/heir-runbook.md](heir-runbook.md) | No |
 | Plain-English Heir Runbook | Works on fake data | [docs/heir-runbook.md](heir-runbook.md) | No |
